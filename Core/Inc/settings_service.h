@@ -9,7 +9,7 @@ extern "C" {
 
 /* Bump when Settings_t changes (and migrate in Settings_Load). Also reported in the firmware
  * version stamp, so the web firmware tab can warn when an update will reset settings. */
-#define SETTINGS_VERSION 14UL
+#define SETTINGS_VERSION 15UL
 #define SETTINGS_FLASH_ADDRESS 0x0800FC00UL
 #define SETTINGS_FLASH_PAGE_SIZE 1024UL
 #define SETTINGS_JSON_API_MODE_UDP 0U
@@ -17,6 +17,7 @@ extern "C" {
 #define SETTINGS_JSON_API_DEFAULT_PORT 6700U
 #define SETTINGS_WEB_PASSWORD_LENGTH 32U
 #define SETTINGS_SERVO_CENTER_DEFAULT 1372U
+#define SETTINGS_AZ_ZERO_PULSE_DEFAULT 1346U
 #define SETTINGS_AZ_PRESET_COUNT 8U
 #define SETTINGS_AZ_PRESET_NAME_LENGTH 32U   /* bytes incl. NUL, UTF-8: ~15 Cyrillic letters */
 #define SETTINGS_AZ_EMPTY 0xFFFFU            /* azimuth_x10 of an empty preset slot */
@@ -65,6 +66,7 @@ typedef struct
   uint16_t az_limit_plus_x10;
   uint16_t az_limit_minus_x10;
   uint16_t az_limit_ref_pulse;
+  uint16_t az_zero_pulse;                     /* servo pulse that corresponds to true zero */
 } Settings_t;
 
 void Settings_SetDefaults(void);

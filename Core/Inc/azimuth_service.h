@@ -13,8 +13,6 @@ extern "C" {
  * az_invert gives the direction, and the binding (az_cal_pulse = az_cal_azimuth_x10) anchors it. */
 
 #define AZ_UNKNOWN (-1)          /* azimuth not known: not bound, or servo output off */
-#define AZ_ZERO_PULSE 1346U      /* "zero" (home) position of the mechanism, us */
-
 typedef enum
 {
   AZ_OK = 0,
@@ -35,7 +33,7 @@ Az_Error_t Az_PulseFor(uint16_t azimuth_x10, uint16_t *pulse);
 /* Set the azimuth servo's target; it moves with its current speed. */
 Az_Error_t Az_Goto(uint16_t azimuth_x10);
 Az_Error_t Az_GotoPreset(uint8_t slot);
-/* Move the azimuth servo to AZ_ZERO_PULSE; works without a binding. */
+/* Move the azimuth servo to its configured zero pulse; works without a binding. */
 Az_Error_t Az_GotoZero(void);
 /* Rotation limits, relative to the binding: plus = clockwise, minus = counter-clockwise, 0.1 deg
  * (AZ_LIMIT_NONE = that side is free). Needs a binding; stored as pulses and saved to flash. */

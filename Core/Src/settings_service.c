@@ -5,10 +5,13 @@
 #include <string.h>
 
 #define SETTINGS_MAGIC 0x53455431UL
-/* SETTINGS_VERSION (14) is in settings_service.h: the firmware version stamp reports it.
- * v14 appends the rotation limits; v13 is an exact prefix of it.
+/* SETTINGS_VERSION (15) is in settings_service.h: the firmware version stamp reports it.
+ * v15 appends the configurable zero pulse; v14 is an exact prefix of it.
+ * v14 appended the rotation limits; v13 is an exact prefix of it.
  * v13 has the same layout as v12. That bump only made boards with older settings take the new
  * factory network defaults once (see Settings_Load); everything else is kept. */
+#define SETTINGS_V14_VERSION 14UL
+#define SETTINGS_V14_SIZE offsetof(Settings_t, az_zero_pulse)
 #define SETTINGS_V13_VERSION 13UL
 #define SETTINGS_V13_SIZE offsetof(Settings_t, az_limit_pulse_min)
 #define SETTINGS_V12_VERSION 12UL
@@ -22,6 +25,7 @@
 _Static_assert(offsetof(Settings_t, az_pulse_min) == 72U, "v11 layout changed: fix the migration");
 /* v13/v12 = 72 + 10 + 2 + 8 * 34, with no tail padding (Settings_t has no 32-bit members). */
 _Static_assert(SETTINGS_V13_SIZE == 356U, "v13 layout changed: fix the migration");
+_Static_assert(SETTINGS_V14_SIZE == 366U, "v14 layout changed: fix the migration");
 #define SETTINGS_SERVO_MAX 3000U
 #define SETTINGS_STM32_UID_ADDRESS 0x1FFFF7E8UL
 
@@ -67,7 +71,8 @@ static const Settings_t settings_defaults =
   0U,                                   /* az_limit_pulse_max: no limit */
   SETTINGS_AZ_EMPTY,                    /* az_limit_plus_x10 */
   SETTINGS_AZ_EMPTY,                    /* az_limit_minus_x10 */
-  0U                                    /* az_limit_ref_pulse */
+  0U,                                   /* az_limit_ref_pulse */
+  SETTINGS_AZ_ZERO_PULSE_DEFAULT        /* az_zero_pulse */
 };
 
 static uint32_t Settings_Crc32(const void *data, uint32_t length)
@@ -178,9 +183,13 @@ uint8_t Settings_Load(void)
   Settings_SetDefaults();
   migrated = settings_current;   /* fields an old record lacks keep their defaults */
 
-  if (Settings_LoadPrefix(SETTINGS_V13_VERSION, SETTINGS_V13_SIZE, &migrated) != 0U)
+  if (Settings_LoadPrefix(SETTINGS_V14_VERSION, SETTINGS_V14_SIZE, &migrated) != 0U)
   {
-    /* v13 -> v14: no rotation limits yet; everything else is kept. */
+    /* v14 -> v15: the configurable zero pulse keeps its factory default. */
+  }
+  else if (Settings_LoadPrefix(SETTINGS_V13_VERSION, SETTINGS_V13_SIZE, &migrated) != 0U)
+  {
+    /* v13 -> v15: no rotation limits or configurable zero pulse yet. */
   }
   else if ((Settings_LoadPrefix(SETTINGS_V12_VERSION, SETTINGS_V13_SIZE, &migrated) != 0U) ||
            (Settings_LoadPrefix(SETTINGS_V11_VERSION, SETTINGS_V11_SIZE, &migrated) != 0U))
@@ -291,6 +300,10 @@ void Settings_Set(const Settings_t *settings)
   {
     settings_current.az_pulse_min = SETTINGS_AZ_PULSE_MIN_DEFAULT;
     settings_current.az_pulse_max = SETTINGS_AZ_PULSE_MAX_DEFAULT;
+  }
+  if ((settings_current.az_zero_pulse == 0U) || (settings_current.az_zero_pulse > SETTINGS_SERVO_MAX))
+  {
+    settings_current.az_zero_pulse = SETTINGS_AZ_ZERO_PULSE_DEFAULT;
   }
   if ((settings_current.az_range_x10 == 0U) || (settings_current.az_range_x10 > 3600U)) settings_current.az_range_x10 = SETTINGS_AZ_RANGE_X10_DEFAULT;
   if ((settings_current.az_servo != 1U) && (settings_current.az_servo != 2U)) settings_current.az_servo = 1U;

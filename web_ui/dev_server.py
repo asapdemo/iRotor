@@ -25,7 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SERVO_MAX = 3000
 PRESETS = 8
 NAME_BYTES = 31
-ZERO_PULSE = 1346          # AZ_ZERO_PULSE in azimuth_service.h
+ZERO_PULSE = 1346          # SETTINGS_AZ_ZERO_PULSE_DEFAULT in settings_service.h
 
 
 class Servo:
@@ -73,7 +73,7 @@ class Board:
     def __init__(self):
         self.lock = threading.Lock()
         self.servos = [Servo(), Servo()]
-        self.az = {"servo": 1, "pmin": 801, "pmax": 2012, "range": 2630, "inv": 0, "cal": None,
+        self.az = {"servo": 1, "pmin": 801, "pmax": 2012, "range": 2630, "inv": 0, "zero": ZERO_PULSE, "cal": None,
                    "presets": [None] * PRESETS, "lim_p": [0, 0], "lim_deg": [None, None, 0]}
         self.boot = {"servo1": 1372, "servo2": 1372, "servo1_speed": 255, "servo2_speed": 255}
         for index, servo in enumerate(self.servos, 1):
@@ -118,12 +118,12 @@ class Board:
 
     def goto_zero(self):
         """Mirror of Az_GotoZero."""
-        if not self.az["pmin"] <= ZERO_PULSE <= self.az["pmax"]:
+        if not self.az["pmin"] <= self.az["zero"] <= self.az["pmax"]:
             return "unreachable"
         low, high, _ = az_window(self.az)
-        if not low <= ZERO_PULSE <= high:
+        if not low <= self.az["zero"] <= high:
             return "limit"
-        self.servos[self.az["servo"] - 1].set_target(ZERO_PULSE)
+        self.servos[self.az["servo"] - 1].set_target(self.az["zero"])
         return None
 
     def apply_limits(self):
@@ -165,9 +165,9 @@ class Board:
     def config(self):
         az = self.az
         presets = [[slot, p[0], p[1]] for slot, p in enumerate(az["presets"]) if p]
-        return {"fw": {"v": "1.0.0", "git": "v1.0.0", "build": "2026-11-19 10:00", "settings": 14},
+        return {"fw": {"v": "1.0.0", "git": "v1.0.0", "build": "2026-11-19 10:00", "settings": 15},
                 "servo": az["servo"], "pmin": az["pmin"], "pmax": az["pmax"], "range": az["range"],
-                "inv": az["inv"], "zero": ZERO_PULSE, "cal": az["cal"], "lim": self.limits(),
+                "inv": az["inv"], "zero": az["zero"], "cal": az["cal"], "lim": self.limits(),
                 "lim_p": list(az["lim_p"]), "presets": presets}
 
 
@@ -421,10 +421,15 @@ def make_handler(board: Board, page: bytes, packed: bool):
             rng, inv, servo = uint(q, "range", 3600), uint(q, "inv", 1), uint(q, "servo", 2)
             if pmin == 0 or pmin >= pmax or rng == 0 or servo == 0:
                 raise ValueError("mapping")
+            zero = board.az["zero"]
+            if "zero" in q:
+                zero = uint(q, "zero", SERVO_MAX)
+                if zero == 0 or not pmin <= zero <= pmax:
+                    raise ValueError("zero")
             if servo != board.az["servo"]:
                 board.az["cal"] = None
                 board.az["lim_p"] = [0, 0]
-            board.az.update(pmin=pmin, pmax=pmax, range=rng, inv=inv, servo=servo)
+            board.az.update(pmin=pmin, pmax=pmax, range=rng, inv=inv, servo=servo, zero=zero)
             board.apply_limits()
 
         def az_cal(self, q):

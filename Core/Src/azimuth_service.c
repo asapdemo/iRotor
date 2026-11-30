@@ -140,16 +140,16 @@ Az_Error_t Az_GotoZero(void)
   uint16_t low;
   uint16_t high;
 
-  if ((AZ_ZERO_PULSE < settings->az_pulse_min) || (AZ_ZERO_PULSE > settings->az_pulse_max))
+  if ((settings->az_zero_pulse < settings->az_pulse_min) || (settings->az_zero_pulse > settings->az_pulse_max))
   {
     return AZ_ERR_UNREACHABLE;
   }
   (void)Az_Window(settings, &low, &high);
-  if ((AZ_ZERO_PULSE < low) || (AZ_ZERO_PULSE > high))
+  if ((settings->az_zero_pulse < low) || (settings->az_zero_pulse > high))
   {
     return AZ_ERR_LIMIT;
   }
-  Az_SetServo(AZ_ZERO_PULSE);
+  Az_SetServo(settings->az_zero_pulse);
   return AZ_OK;
 }
 

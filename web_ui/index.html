@@ -543,9 +543,11 @@ async function viewSettings() {
 <div><label for="m-s">Серво азимута</label><select id="m-s"><option value="1">Servo 1</option><option value="2">Servo 2</option></select></div>
 <div><label for="m-a">Імпульс min, µs</label><input id="m-a" type="number" min="1" max="3000" value="${cfg.pmin}" required></div>
 <div><label for="m-b">Імпульс max, µs</label><input id="m-b" type="number" min="1" max="3000" value="${cfg.pmax}" required></div>
+<div><label for="m-z">Імпульс справжнього нуля, µs</label><input id="m-z" type="number" min="${cfg.pmin}" max="${cfg.pmax}" value="${cfg.zero}" required></div>
 <div><label for="m-r">Діапазон повороту, °</label><input id="m-r" type="number" min="0.1" max="360" step="0.1" value="${cfg.range / 10}" required></div>
 <div><label for="m-i">Більший імпульс крутить</label><select id="m-i"><option value="0">За годинниковою</option><option value="1">Проти годинникової</option></select></div></div>
 <p class="muted small" id="m-k"></p>
+<p class="muted small">Цей імпульс задає фізичне положення справжнього нуля для кнопки «Нуль»; прив’язка азимута налаштовується окремо.</p>
 <p class="small">${cfg.cal ? `Прив’язка: <span class="num">${cfg.cal[0]} µs = ${(cfg.cal[1] / 10).toFixed(1)}°</span>` : '<span class="bad">Не прив’язано до азимута.</span>'}</p>
 <div class="row"><button class="btn pri">Зберегти</button><button class="btn" type="button" id="m-c" ${cfg.cal ? '' : 'disabled'}>Скинути прив’язку</button></div></form>
 <form class="card" id="f-l"><h2>Межі повороту</h2>${limitsHtml()}</form>
@@ -559,16 +561,18 @@ async function viewSettings() {
   $('#m-i').value = String(cfg.inv);
   const scale = () => {
     const a = +$('#m-a').value, b = +$('#m-b').value, r = +$('#m-r').value;
+    $('#m-z').min = a;
+    $('#m-z').max = b;
     $('#m-k').textContent = b > a && r > 0 ? `Масштаб ${(r / (b - a)).toFixed(4)} °/µs, крок 1 µs ≈ ${(r / (b - a)).toFixed(2)}°. Недосяжна зона ${(360 - r).toFixed(1)}°.` : 'Перевірте значення.';
   };
-  ['m-a', 'm-b', 'm-r'].forEach(id => $('#' + id).addEventListener('input', scale));
+  ['m-a', 'm-b', 'm-r', 'm-z'].forEach(id => $('#' + id).addEventListener('input', scale));
   scale();
 
   $('#f-m').addEventListener('submit', async e => {
     e.preventDefault();
     const servo = +$('#m-s').value;
     if (servo !== n && cfg.cal && !confirm('Зміна серво скине прив’язку до азимута. Продовжити?')) return;
-    const q = `pmin=${+$('#m-a').value}&pmax=${+$('#m-b').value}&range=${Math.round(+$('#m-r').value * 10)}&inv=${$('#m-i').value}&servo=${servo}`;
+    const q = `pmin=${+$('#m-a').value}&pmax=${+$('#m-b').value}&range=${Math.round(+$('#m-r').value * 10)}&inv=${$('#m-i').value}&servo=${servo}&zero=${+$('#m-z').value}`;
     if (await act(get('/az/set?' + q).then(loadCfg), 'Збережено')) viewSettings();
   });
   $('#m-c').addEventListener('click', async () => {

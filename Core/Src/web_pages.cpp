@@ -516,7 +516,7 @@ void WebPages_BuildAzConfigJson(char *buffer, uint16_t length)
                              fw_info.version_major, fw_info.version_minor, fw_info.version_patch,
                              fw_info.git, fw_info.build_time, fw_info.settings_version,
                              settings->az_servo, settings->az_pulse_min, settings->az_pulse_max,
-                             settings->az_range_x10, settings->az_invert, AZ_ZERO_PULSE);
+                             settings->az_range_x10, settings->az_invert, settings->az_zero_pulse);
   if (settings->az_cal_pulse != 0U)
   {
     used = WebPages_AppendJson(buffer, length, used, "[%u,%u]", settings->az_cal_pulse, settings->az_cal_azimuth_x10);
@@ -555,7 +555,7 @@ void WebPages_BuildAzConfigJson(char *buffer, uint16_t length)
   (void)WebPages_AppendJson(buffer, length, used, "]}\n");
 }
 
-/* GET /az/set?pmin=&pmax=&range=&inv=&servo=   mechanics
+/* GET /az/set?pmin=&pmax=&range=&inv=&servo=&zero=   mechanics and zero pulse
  * GET /az/cal?az=1470  |  /az/cal?clear=1      bind the servo's current position to an azimuth
  * GET /az/preset?slot=&az=&name=  |  &del=1    write or clear a preset slot
  * Every change is saved to flash. */
@@ -571,6 +571,7 @@ uint8_t WebPages_HandleAzRequest(const char *request)
     uint32_t range;
     uint32_t invert;
     uint32_t servo;
+    const char *zero_text = WebPages_QueryValue(request, "zero");
 
     if ((WebPages_ParseUint(WebPages_QueryValue(request, "pmin"), PWM_SERVICE_SERVO_MAX, &pmin) == 0U) ||
         (WebPages_ParseUint(WebPages_QueryValue(request, "pmax"), PWM_SERVICE_SERVO_MAX, &pmax) == 0U) ||
@@ -580,6 +581,15 @@ uint8_t WebPages_HandleAzRequest(const char *request)
         (pmin == 0U) || (pmin >= pmax) || (range == 0U) || (servo == 0U))
     {
       return 0U;
+    }
+    if (zero_text != NULL)
+    {
+      if ((WebPages_ParseUint(zero_text, PWM_SERVICE_SERVO_MAX, &value) == 0U) ||
+          (value == 0U) || (value < pmin) || (value > pmax))
+      {
+        return 0U;
+      }
+      settings.az_zero_pulse = (uint16_t)value;
     }
     if (servo != settings.az_servo)
     {

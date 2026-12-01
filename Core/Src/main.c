@@ -296,7 +296,6 @@ int main(void)
 
     UART_CommandProcess();
     W5500_WebService();
-    PWM_ServiceTask();
     Position_ServiceTask();
     if (FW_UpdateIsRamServerRequested())
     {

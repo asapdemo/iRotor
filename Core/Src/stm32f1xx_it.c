@@ -22,6 +22,7 @@
 #include "stm32f1xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
+#include "pwm_service.h"
 
 /* USER CODE END Includes */
 
@@ -319,5 +320,14 @@ void USART3_IRQHandler(void)
 }
 
 /* USER CODE BEGIN 1 */
+
+void TIM1_UP_IRQHandler(void)
+{
+  if ((TIM1->SR & TIM_SR_UIF) != 0U)
+  {
+    TIM1->SR = (uint32_t)~TIM_SR_UIF;
+    PWM_ServiceFrameInterrupt();
+  }
+}
 
 /* USER CODE END 1 */

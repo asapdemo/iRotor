@@ -8,14 +8,15 @@ extern "C" {
 #endif
 
 #define PWM_SERVICE_SERVO_MAX 3000U
-/* Servo speed: 0 = hold the current position, 1..254 = ~3.9 us/s per unit (254 ~ 990 us/s), 255 = instant. */
+/* Servo speed: 0 = hold, 1..254 = about 3.9 us/s per unit, 255 = set the target immediately. */
 #define PWM_SERVICE_SPEED_MAX 255U
 #define PWM_SERVICE_SPEED_INSTANT 255U
 
 void PWM_ServiceInit(TIM_HandleTypeDef *tim1);
 void PWM_ServiceApplyDefaults(uint16_t servo1, uint16_t servo2,
                               uint8_t servo1_speed, uint8_t servo2_speed);
-void PWM_ServiceTask(void);
+/* Advance the servo ramp once per TIM1 update frame; called from TIM1_UP_IRQHandler. */
+void PWM_ServiceFrameInterrupt(void);
 void PWM_ServiceSetServo1(uint16_t value);
 void PWM_ServiceSetServo2(uint16_t value);
 void PWM_ServiceSetServo1Speed(uint8_t speed);

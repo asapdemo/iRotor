@@ -5,7 +5,7 @@ Serves the page and emulates the firmware endpoints it uses, with the same rules
   /data, /pwm?ch=&v=, /az/config, /az/set?, /az/cal?, /az/preset?, /board/data, /board/set?,
   /net_settings/data, /net_settings/set?, /reboot, and the firmware update
   (POST /fwupdate/start, then a RAM server that only takes POST /chunk and POST /finish).
-Servo motion follows the firmware ramp (Q8 position, speed * 20 / 256 us per 20 ms, 255 = instant).
+Servo motion follows the firmware ramp (Q8 position, speed * 20 per 20 ms frame, 255 = instant).
 
 Run:  python web_ui/dev_server.py   ->  http://127.0.0.1:8090
       --packed serves Core/Src/web_ui_gz.c instead of index.html (checks the embedded artifact)
@@ -56,10 +56,11 @@ class Servo:
             if self.q8:
                 self.known = self.target
 
-    def step(self, frames):
+    def step(self):
         if self.speed == 0:
             return
-        target, step = self.target << 8, frames * self.speed * 20
+        step = self.speed * 20
+        target = self.target << 8
         self.q8 = min(target, self.q8 + step) if self.q8 < target else max(target, self.q8 - step)
         if self.q8:
             self.known = self.q8 >> 8
@@ -92,12 +93,12 @@ class Board:
         last = time.monotonic()
         while True:
             time.sleep(0.02)
-            frames = int((time.monotonic() - last) / 0.02)
-            if frames:
-                last += frames * 0.02
+            now = time.monotonic()
+            if now - last >= 0.02:
+                last = now
                 with self.lock:
                     for servo in self.servos:
-                        servo.step(frames)
+                        servo.step()
 
     def data(self):
         s1, s2 = self.servos

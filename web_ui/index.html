@@ -363,7 +363,7 @@ function viewControl() {
 <button class="btn" type="button" id="zero" style="width:100%;margin-top:6px">Нуль <span class="num muted" id="zero-p"></span></button></section>
 <section class="card"><h2>Швидкість</h2>
 <div class="row"><input class="grow" id="spd" type="range" min="0" max="255" aria-label="Швидкість"><span class="num" id="spd-v" style="min-width:3ch;text-align:right">—</span></div>
-<p class="muted small">0 — тримати позицію, 1–254 — плавно (254 ≈ максимум серво), 255 — миттєво. Зберігається на платі й діє після перезавантаження.</p></section>
+<p class="muted small">0 — тримати позицію, 1–254 — контрольований рух (приблизно 3,9 µs/с на одиницю швидкості; 20–30 ≈ 78–117 µs/с), 255 — одразу подати ціль і дати серво рухатися на власній швидкості. Зберігається на платі й діє після перезавантаження.</p></section>
 <section class="card"><h2>Прив’язати до азимута</h2>
 <p class="muted small">Наведіть механізм на відомий орієнтир, дочекайтеся зупинки і введіть його справжній азимут.</p>
 <form class="row" id="f-bind"><input class="grow num" id="bind-az" type="number" min="0" max="359.9" step="0.1" placeholder="Справжній азимут, °" aria-label="Справжній азимут" required><button class="btn">Прив’язати</button></form>

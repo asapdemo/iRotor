@@ -3,7 +3,7 @@
 
 Answers the board's UDP JSON API like the firmware does: every datagram
 gets the /data JSON back, and servo moves follow the same speed ramp
-(Q8 position, step = speed * 20 / 256 us per 20 ms frame, 255 = instant).
+(Q8 position, speed * 20 per 20 ms frame, 255 = instant).
 
 Run:  python fake_board.py           (listens on 127.0.0.1:6700)
 Then: python server.py --board 127.0.0.1
@@ -36,11 +36,11 @@ class Servo:
         if self.speed == 255:
             self.position_q8 = self.target << 8
 
-    def step(self, frames):
+    def step(self):
         if self.speed == 0:
             return
         target_q8 = self.target << 8
-        step = frames * self.speed * STEP_Q8_PER_SPEED
+        step = self.speed * STEP_Q8_PER_SPEED
         if self.position_q8 < target_q8:
             self.position_q8 = min(target_q8, self.position_q8 + step)
         else:
@@ -69,9 +69,9 @@ def main():
         now = time.monotonic()
         frames = int((now - last_frame) / FRAME_S)
         if frames:
-            last_frame += frames * FRAME_S
+            last_frame = now
             for servo in servos:
-                servo.step(frames)
+                servo.step()
         try:
             data, addr = sock.recvfrom(1024)
         except socket.timeout:

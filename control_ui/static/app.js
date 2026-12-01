@@ -310,7 +310,7 @@ function viewControl() {
           <input class="grow" id="speed-range" type="range" min="0" max="255" aria-label="Швидкість">
           <span class="num" id="speed-value" style="min-width:3ch;text-align:right">—</span>
         </div>
-        <p class="muted small">0 — тримати позицію, 1–254 — плавно (254 ≈ максимум серво), 255 — миттєво.</p>
+        <p class="muted small">0 — тримати позицію, 1–254 — контрольований рух (приблизно 3,9 µs/с на одиницю швидкості), 255 — одразу подати ціль і дати серво рухатися на власній швидкості.</p>
       </section>
 
       <section class="card">
